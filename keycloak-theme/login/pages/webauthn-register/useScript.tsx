@@ -33,6 +33,7 @@ export function useScript(params: { webAuthnButtonId: string }) {
                             rpId : ${JSON.stringify(kcContext.rpId)},
                             attestationConveyancePreference : ${JSON.stringify(kcContext.attestationConveyancePreference)},
                             authenticatorAttachment : ${JSON.stringify(kcContext.authenticatorAttachment)},
+                            residentKey : ${JSON.stringify(kcContext.residentKey)},
                             requireResidentKey : ${JSON.stringify(kcContext.requireResidentKey)},
                             userVerificationRequirement : ${JSON.stringify(kcContext.userVerificationRequirement)},
                             createTimeout : ${kcContext.createTimeout},

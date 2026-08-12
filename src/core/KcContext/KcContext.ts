@@ -422,6 +422,7 @@ export declare namespace KcContext {
         rpId: string;
         attestationConveyancePreference: string;
         authenticatorAttachment: string;
+        residentKey?: string;
         requireResidentKey: string;
         userVerificationRequirement: string;
         createTimeout: number | string;

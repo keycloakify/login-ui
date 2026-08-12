@@ -529,6 +529,7 @@ export const kcContextMocks = [
         rpId: "example.com",
         attestationConveyancePreference: "direct",
         authenticatorAttachment: "platform",
+        residentKey: "required",
         requireResidentKey: "required",
         userVerificationRequirement: "preferred",
         createTimeout: 60000,
