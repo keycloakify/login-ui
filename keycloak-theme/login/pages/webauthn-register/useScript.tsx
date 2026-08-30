@@ -25,24 +25,25 @@ export function useScript(params: { webAuthnButtonId: string }) {
                     const registerButton = document.getElementById('${webAuthnButtonId}');
                     registerButton.addEventListener("click", function() {
                         const input = {
-                            challenge : '${kcContext.challenge}',
-                            userid : '${kcContext.userid}',
-                            username : '${kcContext.username}',
+                            challenge : ${JSON.stringify(kcContext.challenge)},
+                            userid : ${JSON.stringify(kcContext.userid)},
+                            username : ${JSON.stringify(kcContext.username)},
                             signatureAlgorithms : ${JSON.stringify(kcContext.signatureAlgorithms)},
                             rpEntityName : ${JSON.stringify(kcContext.rpEntityName)},
                             rpId : ${JSON.stringify(kcContext.rpId)},
                             attestationConveyancePreference : ${JSON.stringify(kcContext.attestationConveyancePreference)},
                             authenticatorAttachment : ${JSON.stringify(kcContext.authenticatorAttachment)},
                             requireResidentKey : ${JSON.stringify(kcContext.requireResidentKey)},
+                            residentKey : ${JSON.stringify(kcContext.residentKey)},
                             userVerificationRequirement : ${JSON.stringify(kcContext.userVerificationRequirement)},
-                            createTimeout : ${kcContext.createTimeout},
+                            createTimeout : ${JSON.stringify(kcContext.createTimeout)},
                             excludeCredentialIds : ${JSON.stringify(kcContext.excludeCredentialIds)},
                             initLabel : ${JSON.stringify(msgStr("webauthn-registration-init-label"))},
                             initLabelPrompt : ${JSON.stringify(msgStr("webauthn-registration-init-label-prompt"))},
                             errmsg : ${JSON.stringify(msgStr("webauthn-unsupported-browser-text"))}
                         };
                         registerByWebAuthn(input);
-                    });
+                    }, { once: true });
                 `
             }
         ]

@@ -27,14 +27,14 @@ export function useScript(params: { webAuthnButtonId: string }) {
                     authButton.addEventListener("click", function() {
                         const input = {
                             isUserIdentified : ${kcContext.isUserIdentified},
-                            challenge : '${kcContext.challenge}',
-                            userVerification : '${kcContext.userVerification}',
-                            rpId : '${kcContext.rpId}',
-                            createTimeout : ${kcContext.createTimeout},
+                            challenge : ${JSON.stringify(kcContext.challenge)},
+                            userVerification : ${JSON.stringify(kcContext.userVerification)},
+                            rpId : ${JSON.stringify(kcContext.rpId)},
+                            createTimeout : ${JSON.stringify(kcContext.createTimeout)},
                             errmsg : ${JSON.stringify(msgStr("webauthn-unsupported-browser-text"))}
                         };
                         authenticateByWebAuthn(input);
-                    });
+                    }, { once: true });
                 `
             }
         ]

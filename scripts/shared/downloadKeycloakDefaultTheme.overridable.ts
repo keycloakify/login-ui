@@ -122,70 +122,75 @@ export function signal() {
 }
 
 export async function authenticateByWebAuthn(input) {
-    if (!input.isUserIdentified) {
-        try {
-            const result = await doAuthenticate([], input.challenge, input.userVerification, input.rpId, input.createTimeout, input.errmsg);
-            returnSuccess(result);
-        } catch (error) {
-            returnFailure(error);
-        }
-        return;
-    }
-    checkAllowCredentials(input.challenge, input.userVerification, input.rpId, input.createTimeout, input.errmsg);
-}
-
-async function checkAllowCredentials(challenge, userVerification, rpId, createTimeout, errmsg) {
-    const allowCredentials = [];
-    const authnUse = document.forms['authn_select'].authn_use_chk;
-    if (authnUse !== undefined) {
-        if (authnUse.length === undefined) {
-            allowCredentials.push({
-                id: base64url.parse(authnUse.value, {loose: true}),
-                type: 'public-key',
-            });
-        } else {
-            authnUse.forEach((entry) =>
-                allowCredentials.push({
-                    id: base64url.parse(entry.value, {loose: true}),
-                    type: 'public-key',
-                }));
-        }
-    }
+    const allowCredentials = input.isUserIdentified ? getAllowCredentials() : [];
     try {
-        const result = await doAuthenticate(allowCredentials, challenge, userVerification, rpId, createTimeout, errmsg);
-        returnSuccess(result);
+        const result = await doAuthenticate({ ...input, allowCredentials });
+        if (result) returnSuccess(result);
     } catch (error) {
         returnFailure(error);
     }
 }
 
-function doAuthenticate(allowCredentials, challenge, userVerification, rpId, createTimeout, errmsg) {
+/**
+ * Reads the allowed credentials from the hidden authn_select form.
+ * Exported so that passkeysConditionalAuth.js can use them as well.
+ */
+export function getAllowCredentials() {
+    const allowCredentials = [];
+    const authnUse = document.forms['authn_select']?.authn_use_chk;
+    if (authnUse !== undefined) {
+        if (authnUse.length === undefined) {
+            allowCredentials.push({
+                id: base64url.parse(authnUse.value, { loose: true }),
+                type: 'public-key',
+            });
+        } else {
+            authnUse.forEach((entry) =>
+                allowCredentials.push({
+                    id: base64url.parse(entry.value, { loose: true }),
+                    type: 'public-key',
+                }));
+        }
+    }
+    return allowCredentials;
+}
+
+/**
+ * Core function for navigator.credentials.get().
+ * Exported so that passkeysConditionalAuth.js does not need its own copy.
+ *
+ * input: { challenge, userVerification, rpId, createTimeout, errmsg,
+ *           allowCredentials?: PublicKeyCredentialDescriptor[],
+ *           additionalOptions?: object  ← e.g. { mediation: "conditional" | "optional" | "required" | "silent" } }
+ */
+export function doAuthenticate(input) {
     // Check if WebAuthn is supported by this browser
     if (!window.PublicKeyCredential) {
-        returnFailure(errmsg);
+        returnFailure(input.errmsg);
         return;
     }
 
     const publicKey = {
-        rpId : rpId,
-        challenge: base64url.parse(challenge, { loose: true })
+        rpId: input.rpId,
+        challenge: base64url.parse(input.challenge, { loose: true }),
     };
 
-    if (createTimeout !== 0) {
-        publicKey.timeout = createTimeout * 1000;
+    if (input.createTimeout !== 0) {
+        publicKey.timeout = input.createTimeout * 1000;
     }
 
-    if (allowCredentials.length) {
-        publicKey.allowCredentials = allowCredentials;
+    if (input.allowCredentials !== undefined) {
+        publicKey.allowCredentials = input.allowCredentials;
     }
 
-    if (userVerification !== 'not specified') {
-        publicKey.userVerification = userVerification;
+    if (input.userVerification !== 'not specified') {
+        publicKey.userVerification = input.userVerification;
     }
 
     return navigator.credentials.get({
         publicKey: publicKey,
-        signal: signal()
+        signal: signal(),
+        ...input.additionalOptions,
     });
 }
 
@@ -196,6 +201,14 @@ export function returnSuccess(result) {
     document.getElementById("credentialId").value = result.id;
     if (result.response.userHandle) {
         document.getElementById("userHandle").value = base64url.stringify(new Uint8Array(result.response.userHandle), { pad: false });
+    }
+    const rememberMe = document.getElementById("rememberMe");
+    if (rememberMe) {
+        const rememberMeInput = document.createElement("input");
+        rememberMeInput.type = "hidden";
+        rememberMeInput.name = "rememberMe";
+        rememberMeInput.value = rememberMe.checked ? "on" : "off";
+        document.getElementById("webauth").appendChild(rememberMeInput);
     }
     document.getElementById("webauth").requestSubmit();
 }
@@ -243,10 +256,19 @@ export async function registerByWebAuthn(input) {
         isAuthenticatorSelectionSpecified = true;
     }
 
-    if (input.requireResidentKey !== 'not specified') {
+    if (input.residentKey && input.residentKey !== 'not specified') {
+        // residentKey is the current spec field and the source of truth. requireResidentKey is
+        // deprecated but still set for older clients: it is true iff residentKey is 'required'.
+        authenticatorSelection.residentKey = input.residentKey;
+        authenticatorSelection.requireResidentKey = input.residentKey === 'required';
+        isAuthenticatorSelectionSpecified = true;
+    } else if (input.requireResidentKey && input.requireResidentKey !== 'not specified') {
+        // Fall back to the deprecated option when residentKey is not available in older Keycloak contexts.
         if (input.requireResidentKey === 'Yes') {
+            authenticatorSelection.residentKey = 'required';
             authenticatorSelection.requireResidentKey = true;
         } else {
+            authenticatorSelection.residentKey = 'discouraged';
             authenticatorSelection.requireResidentKey = false;
         }
         isAuthenticatorSelectionSpecified = true;
@@ -337,6 +359,10 @@ function returnSuccess(result, initLabel, initLabelPrompt) {
         console.log("Your browser is not able to recognize supported transport media for the authenticator.");
     }
 
+    if (result.authenticatorAttachment) {
+        document.getElementById("authenticatorAttachment").value = result.authenticatorAttachment;
+    }
+
     let labelResult = window.prompt(initLabelPrompt, initLabel);
     if (labelResult === null) {
         labelResult = initLabel;
@@ -356,85 +382,97 @@ function returnFailure(err) {
     `,
             "passkeysConditionalAuth.js": `
 
-    import { base64url } from "./rfc4648.js";
-import { returnSuccess, signal } from "./webauthnAuthenticate.js";
+import { doAuthenticate, returnSuccess } from "./webauthnAuthenticate.js";
 
-export function initAuthenticate(input, availableCallback = (available) => {}) {
+const PASSKEY_MODAL_DISMISSED = 'kc_passkey_modal_dismissed';
+
+/**
+ * Returns the current cookie KC_AUTH_SESSION_HASH value if present.
+ * Undefined if not present.
+ */
+function getModalDismissedHash() {
+    for (const cookie of document.cookie.split(';')) {
+        const [key, value] = cookie.trim().split('=');
+        if (key === 'KC_AUTH_SESSION_HASH' && value) {
+            return value;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Entry point for passkey authentication on page load.
+ *
+ * Calls navigator.credentials.get() once with the mediation value configured
+ * in the WebAuthn Passwordless Policy (conditional/none/optional/required/silent).
+ * For "none", unsupported browsers, or an already-identified user, nothing is
+ * attempted automatically — the user can always initiate via the button.
+ *
+ * For modal mediations (optional/required), the dialog is shown at most once
+ * per authentication session: if the user dismisses it, it will not reappear
+ * on subsequent page loads (e.g. after a failed password attempt).
+ */
+export async function initAuthenticate(input, availableCallback = () => {}) {
     // Check if WebAuthn is supported by this browser
     if (!window.PublicKeyCredential) {
         // Fail silently as WebAuthn Conditional UI is not required
         return;
     }
-    if (input.isUserIdentified || typeof PublicKeyCredential.isConditionalMediationAvailable === "undefined") {
+
+    const mediation = input.mediation ?? 'conditional';
+
+    if (input.isUserIdentified || mediation === 'none') {
         availableCallback(false);
-    } else {
-        tryAutoFillUI(input, availableCallback);
-    }
-}
-
-function doAuthenticate(input) {
-    // Check if WebAuthn is supported by this browser
-    if (!window.PublicKeyCredential) {
-        // Fail silently as WebAuthn Conditional UI is not required
         return;
     }
 
-    const publicKey = {
-        rpId : input.rpId,
-        challenge: base64url.parse(input.challenge, { loose: true })
-    };
-
-    publicKey.allowCredentials = !input.isUserIdentified ? [] : getAllowCredentials();
-
-    if (input.createTimeout !== 0) {
-        publicKey.timeout = input.createTimeout * 1000;
+    if (input.authenticatorAttachment === 'platform'
+            && !await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) {
+        availableCallback(false);
+        return;
     }
 
-    if (input.userVerification !== 'not specified') {
-        publicKey.userVerification = input.userVerification;
-    }
-
-    return navigator.credentials.get({
-        publicKey: publicKey,
-        signal: signal(),
-        ...input.additionalOptions
-    });
-}
-
-async function tryAutoFillUI(input, availableCallback = (available) => {}) {
-    const isConditionalMediationAvailable = await PublicKeyCredential.isConditionalMediationAvailable();
-    if (isConditionalMediationAvailable) {
+    // The isConditionalMediationAvailable() check is only relevant for
+    // conditional (autofill) mediation — other modes do not depend on it.
+    if (mediation === 'conditional') {
+        if (typeof PublicKeyCredential.isConditionalMediationAvailable === 'undefined') {
+            availableCallback(false);
+            return;
+        }
+        const isAvailable = await PublicKeyCredential.isConditionalMediationAvailable();
+        if (!isAvailable) {
+            // Treat unavailable conditional UI the same as 'none'
+            availableCallback(false);
+            return;
+        }
         availableCallback(true);
-        input.additionalOptions = { mediation: 'conditional'};
-        try {
-            const result = await doAuthenticate(input);
-            returnSuccess(result);
-        } catch {
-            // Fail silently as WebAuthn Conditional UI is not required
-        }
     } else {
         availableCallback(false);
     }
-}
 
-function getAllowCredentials() {
-    const allowCredentials = [];
-    const authnUse = document.forms['authn_select'].authn_use_chk;
-    if (authnUse !== undefined) {
-        if (authnUse.length === undefined) {
-            allowCredentials.push({
-                id: base64url.parse(authnUse.value, {loose: true}),
-                type: 'public-key',
-            });
-        } else {
-            authnUse.forEach((entry) =>
-                allowCredentials.push({
-                    id: base64url.parse(entry.value, {loose: true}),
-                    type: 'public-key',
-                }));
+    // For modal mediations, skip if the user already dismissed the dialog in
+    // this authentication session — avoids re-interrupting on every page load.
+    const modalDismissedHash = getModalDismissedHash();
+    if ((!modalDismissedHash || modalDismissedHash === sessionStorage.getItem(PASSKEY_MODAL_DISMISSED)) &&
+            (mediation === 'optional' || mediation === 'required')) {
+        return;
+    }
+
+    try {
+        const result = await doAuthenticate({
+            ...input,
+            allowCredentials: [],
+            additionalOptions: { mediation },
+        });
+        if (result) returnSuccess(result);
+    } catch (err) {
+        // If the user explicitly dismissed the modal, remember it so it is not
+        // shown again during the same authentication session.
+        if ((mediation === 'optional' || mediation === 'required') &&
+                (err?.name === 'NotAllowedError' || err?.name === 'AbortError')) {
+            sessionStorage.setItem(PASSKEY_MODAL_DISMISSED, modalDismissedHash);
         }
     }
-    return allowCredentials;
 }
 
 

@@ -30,7 +30,9 @@ export function useScript(params: { webAuthnButtonId: string }) {
                         challenge : ${JSON.stringify(kcContext.challenge)},
                         userVerification : ${JSON.stringify(kcContext.userVerification)},
                         rpId : ${JSON.stringify(kcContext.rpId)},
-                        createTimeout : ${kcContext.createTimeout}
+                        createTimeout : ${JSON.stringify(kcContext.createTimeout)},
+                        mediation : ${JSON.stringify(kcContext.mediation)},
+                        authenticatorAttachment : ${JSON.stringify(kcContext.authenticatorAttachment)}
                     };
                     authButton.addEventListener("click", () => {
                         authenticateByWebAuthn({
