@@ -84,7 +84,10 @@ export function Form() {
                                 <label htmlFor="password" className={kcClsx("kcLabelClass")}>
                                     {msg("password")}
                                 </label>
-                                <PasswordWrapper passwordInputId="password">
+                                <PasswordWrapper
+                                    passwordInputId="password"
+                                    toggleVisibilityButtonTabId={4}
+                                >
                                     <input
                                         tabIndex={3}
                                         id="password"

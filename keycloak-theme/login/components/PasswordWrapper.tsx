@@ -3,8 +3,12 @@ import { useIsPasswordRevealed } from "@keycloakify/login-ui/tools/useIsPassword
 import { useKcClsx } from "@keycloakify/login-ui/useKcClsx";
 import { useI18n } from "../i18n";
 
-export function PasswordWrapper(props: { passwordInputId: string; children: JSX.Element }) {
-    const { passwordInputId, children } = props;
+export function PasswordWrapper(props: {
+    passwordInputId: string;
+    toggleVisibilityButtonTabId?: number;
+    children: JSX.Element;
+}) {
+    const { passwordInputId, toggleVisibilityButtonTabId, children } = props;
 
     const { msgStr } = useI18n();
 
@@ -23,6 +27,7 @@ export function PasswordWrapper(props: { passwordInputId: string; children: JSX.
                 aria-label={msgStr(isPasswordRevealed ? "hidePassword" : "showPassword")}
                 aria-controls={passwordInputId}
                 onClick={toggleIsPasswordRevealed}
+                tabIndex={toggleVisibilityButtonTabId}
             >
                 <i
                     className={kcClsx(

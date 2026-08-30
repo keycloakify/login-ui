@@ -45,7 +45,7 @@ export function Page() {
                                 {msg("password")}
                             </label>
 
-                            <PasswordWrapper passwordInputId="password">
+                            <PasswordWrapper passwordInputId="password" toggleVisibilityButtonTabId={3}>
                                 <input
                                     tabIndex={2}
                                     id="password"
