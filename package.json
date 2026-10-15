@@ -9,6 +9,7 @@
     "scripts": {
         "prepare": "tsx scripts/prepare/main.ts",
         "build": "tsx scripts/build.ts",
+        "test": "tsx --test test/*.test.ts",
         "_format": "prettier '**/*.{ts,tsx,json,md}'",
         "format": "npm run _format -- --write",
         "format:check": "npm run _format -- --list-different"
