@@ -40,7 +40,7 @@ export function Page() {
             infoNode={
                 <div id="kc-registration">
                     <span>
-                        {msg("noAccount")}
+                        {msg("noAccount")}{" "}
                         <a tabIndex={6} href={url.registrationUrl}>
                             {msg("doRegister")}
                         </a>

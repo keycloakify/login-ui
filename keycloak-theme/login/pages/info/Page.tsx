@@ -70,7 +70,7 @@ export function Page() {
                         );
                     }
 
-                    if (kcContext.client.baseUrl) {
+                    if (kcContext.client?.baseUrl) {
                         return (
                             <p>
                                 <a href={kcContext.client.baseUrl}>{msg("backToApplication")}</a>

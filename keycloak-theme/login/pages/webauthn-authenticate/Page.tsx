@@ -149,7 +149,7 @@ export function Page() {
                                                             id={`kc-webauthn-authenticator-createdlabel-${i}`}
                                                         >
                                                             {msg("webauthn-createdAt-label")}
-                                                        </span>
+                                                        </span>{" "}
                                                         <span
                                                             id={`kc-webauthn-authenticator-created-${i}`}
                                                         >

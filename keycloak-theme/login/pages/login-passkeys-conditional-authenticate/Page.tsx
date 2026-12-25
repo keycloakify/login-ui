@@ -38,7 +38,7 @@ export function Page() {
                 !registrationDisabled && (
                     <div id="kc-registration">
                         <span>
-                            ${msg("noAccount")}{" "}
+                            {msg("noAccount")}{" "}
                             <a tabIndex={6} href={url.registrationUrl}>
                                 {msg("doRegister")}
                             </a>
@@ -147,7 +147,7 @@ export function Page() {
                                                         id={`kc-webauthn-authenticator-createdlabel-${i}`}
                                                     >
                                                         {msg("passkey-createdAt-label")}
-                                                    </span>
+                                                    </span>{" "}
                                                     <span id={`kc-webauthn-authenticator-created-${i}`}>
                                                         {authenticator.createdAt}
                                                     </span>

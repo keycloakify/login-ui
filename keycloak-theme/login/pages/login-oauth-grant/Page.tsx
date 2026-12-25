@@ -1,4 +1,5 @@
 import { assert } from "tsafe/assert";
+import { clsx } from "@keycloakify/login-ui/tools/clsx";
 import { useKcClsx } from "@keycloakify/login-ui/useKcClsx";
 import { useI18n } from "../../i18n";
 import { Template } from "../../components/Template";
@@ -14,7 +15,7 @@ export function Page() {
 
     return (
         <Template
-            bodyClassName="oauth"
+            bodyClassName={clsx(kcClsx("kcBodyClass"), "oauth")}
             headerNode={
                 <>
                     {kcContext.client.attributes.logoUri && (

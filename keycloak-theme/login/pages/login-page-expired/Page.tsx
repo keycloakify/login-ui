@@ -12,15 +12,15 @@ export function Page() {
     return (
         <Template headerNode={msg("pageExpiredTitle")}>
             <p id="instruction1" className="instruction">
-                {msg("pageExpiredMsg1")}
+                {msg("pageExpiredMsg1")}{" "}
                 <a id="loginRestartLink" href={kcContext.url.loginRestartFlowUrl}>
-                    {msg("doClickHere")}{" "}
-                </a>{" "}
+                    {msg("doClickHere")}
+                </a>
                 .<br />
                 {msg("pageExpiredMsg2")}{" "}
                 <a id="loginContinueLink" href={kcContext.url.loginAction}>
                     {msg("doClickHere")}
-                </a>{" "}
+                </a>
                 .
             </p>
         </Template>

@@ -42,7 +42,7 @@ export function Page() {
                     </div>
                 </form>
                 <div id="kc-info-message">
-                    {!logoutConfirm.skipLink && client.baseUrl && (
+                    {!logoutConfirm.skipLink && client?.baseUrl && (
                         <p>
                             <a href={client.baseUrl}>{msg("backToApplication")}</a>
                         </p>
